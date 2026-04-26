@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-signin-client_id" content="189496943966-6ih10fdalmqvg70q14hqorto87jfmpd1.apps.googleusercontent.com">
+  <title>ScholarPath — AI Scholarship Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#060b18; --surface:#0c1428; --card:#111e38; --card2:#162040;
+      --accent:#22d3a5; --accent2:#3b82f6; --gold:#f0b429;
+      --text:#e8eef8; --muted:#6b7fa0; --border:rgba(34,211,165,.14);
+      --glow:rgba(34,211,165,.32); --radius:16px;
+      --fh:'Syne',sans-serif; --fb:'DM Sans',sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--fb); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+    .bg-mesh { position:fixed; inset:0; z-index:0; pointer-events:none;
+      background: radial-gradient(ellipse 60% 50% at 10% 20%,rgba(34,211,165,.08) 0%,transparent 70%),
+                  radial-gradient(ellipse 50% 60% at 90% 80%,rgba(59,130,246,.08) 0%,transparent 70%);
+      animation: meshShift 12s ease-in-out infinite alternate; }
+    @keyframes meshShift { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(25deg)} }
+    .bg-mesh::after { content:''; position:absolute; inset:0;
+      background-image: linear-gradient(rgba(34,211,165,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,165,.03) 1px,transparent 1px);
+      background-size:60px 60px; }
+    .orb { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; animation:orbFloat 8s ease-in-out infinite alternate; }
+    .orb1 { width:400px;height:400px;background:rgba(34,211,165,.05);top:-100px;left:-100px; }
+    .orb2 { width:350px;height:350px;background:rgba(59,130,246,.05);bottom:-80px;right:-80px;animation-delay:3s; }
+    @keyframes orbFloat { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(20px,15px) scale(1.08)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes blink    { 50%{opacity:0} }
+    @keyframes spin     { to{transform:rotate(360deg)} }
+    @keyframes fadeLeft { to{opacity:1;transform:translateX(0)} }
+    @keyframes chatIn   { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    
+    #loginPage { position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;min-height:100vh; }
+    .lp-left { display:flex;flex-direction:column;justify-content:center;padding:60px;border-right:1px solid var(--border);position:relative;overflow:hidden; }
+    .lp-left::before { content:'🎓';position:absolute;font-size:280px;opacity:.03;bottom:-40px;right:-40px;line-height:1;pointer-events:none; }
+    .lp-logo { display:flex;align-items:center;gap:12px;margin-bottom:52px; }
+    .lp-logo-icon { width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 0 30px var(--glow); }
+    .lp-logo-text { font-family:var(--fh);font-weight:800;font-size:1.4rem; }
+    .lp-logo-text span { color:var(--accent); }
+    .lp-left h1 { font-family:var(--fh);font-weight:800;font-size:clamp(1.8rem,3vw,2.8rem);line-height:1.15;margin-bottom:18px; }
+    .lp-left h1 em { color:var(--accent);font-style:normal; }
+    .lp-left > p { color:var(--muted);font-size:.98rem;line-height:1.75;max-width:400px;margin-bottom:40px; }
+    .lp-features { display:flex;flex-direction:column;gap:12px; }
+    .lp-feature { display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);animation:fadeLeft .6s ease forwards;opacity:0;transform:translateX(-20px); }
+    .lp-feature:nth-child(1){animation-delay:.2s}.lp-feature:nth-child(2){animation-delay:.35s}.lp-feature:nth-child(3){animation-delay:.5s}
+    .lp-feat-icon { width:34px;height:34px;border-radius:9px;background:rgba(34,211,165,.1);display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0; }
+    .lp-feat-text strong { display:block;font-size:.85rem;font-family:var(--fh);font-weight:700;color:var(--text);margin-bottom:2px; }
+    .lp-feat-text span { font-size:.76rem;color:var(--muted); }
+    .lp-right { display:flex;align-items:center;justify-content:center;padding:40px; }
+    .lp-card { width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:44px 40px;box-shadow:0 24px 80px rgba(0,0,0,.4);animation:fadeUp .6s ease forwards;opacity:0; }
+    .lp-eyebrow { display:inline-flex;align-items:center;gap:7px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:20px;padding:5px 14px;border-radius:20px;background:rgba(34,211,165,.07);border:1px solid rgba(34,211,165,.2); }
+    .lp-eyebrow::before { content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.4s step-end infinite; }
+    .lp-sub { color:var(--muted);font-size:.88rem;margin-bottom:28px;line-height:1.6; }
+    .lp-tabs { display:flex;gap:4px;margin-bottom:24px;background:rgba(255,255,255,.04);border-radius:10px;padding:4px; }
+    .lp-tab { flex:1;padding:9px;text-align:center;font-size:.82rem;font-family:var(--fh);font-weight:600;border-radius:8px;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .2s; }
+    .lp-tab.active { background:var(--accent);color:#060b18; }
+    .lp-msg { padding:10px 14px;border-radius:9px;font-size:.8rem;margin-bottom:14px;display:none; }
+    .lp-msg.error { background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171; }
+    .lp-msg.success { background:rgba(34,211,165,.1);border:1px solid rgba(34,211,165,.25);color:var(--accent); }
+    .lp-google-btn { width:100%;padding:13px 20px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1a1a2e;border:none;border-radius:11px;cursor:pointer;font-family:var(--fb);font-size:.92rem;font-weight:500;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(0,0,0,.2); }
+    .lp-google-btn:hover { transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3); }
+    .lp-google-btn svg { width:20px;height:20px;flex-shrink:0; }
+    .lp-divider { display:flex;align-items:center;gap:12px;margin:22px 0; }
+    .lp-divider::before,.lp-divider::after { content:'';flex:1;height:1px;background:var(--border); }
+    .lp-divider span { font-size:.73rem;color:var(--muted);white-space:nowrap; }
+    .lp-field { margin-bottom:14px; }
+    .lp-field label { display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px;font-weight:500; }
+    .lp-field input { width:100%;padding:12px 14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.08);border-radius:10px;outline:none;color:var(--text);font-family:var(--fb);font-size:.9rem;transition:border-color .25s,box-shadow .25s; }
+    .lp-field input::placeholder { color:var(--muted); }
+    .lp-field input:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,165,.1); }
+    .lp-field-wrap { position:relative; }
+    .lp-toggle-pw { position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:.78rem;transition:color .2s; }
+    .lp-toggle-pw:hover { color:var(--accent); }
+    .lp-forgot { text-align:right;margin-top:-6px;margin-bottom:18px; }
+    .lp-forgot a { font-size:.75rem;color:var(--accent);text-decoration:none; }
+    .lp-submit { width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),#16b98a);color:#060b18;font-weight:700;font-size:.92rem;border:none;border-radius:11px;cursor:pointer;font-family:var(--fh);letter-spacing:.04em;transition:transform .2s,box-shadow .2s,opacity .2s;margin-bottom:18px; }
+    .lp-submit:hover { transform:translateY(-2px);box-shadow:0 8px 28px rgba(34,211,165,.35); }
+    .lp-submit:disabled { opacity:.5;cursor:not-allowed; }
+    .lp-switch { text-align:center;font-size:.8rem;color:var(--muted); }
+    .lp-switch a { color:var(--accent);text-decoration:none;font-weight:600; }
+    #lpUserPanel { display:none;text-align:center; }
+    .lp-avatar-wrap { position:relative;display:inline-block;margin-bottom:18px; }
+    .lp-avatar-wrap img { width:76px;height:76px;border-radius:50%;border:3px solid var(--accent);box-shadow:0 0 30px var(--glow); }
+    .lp-avatar-tick { position:absolute;bottom:2px;right:2px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#060b18;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--card); }
+    #lpUserPanel h3 { font-family:var(--fh);font-size:1.25rem;font-weight:700;margin-bottom:5px; }
+    #lpUserPanel p { color:var(--muted);font-size:.83rem;margin-bottom:24px; }
+    .lp-continue { width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),#16b98a);color:#060b18;font-weight:700;font-size:.92rem;border:none;border-radius:11px;cursor:pointer;font-family:var(--fh);letter-spacing:.04em;transition:transform .2s,box-shadow .2s;margin-bottom:10px; }
+    .lp-continue:hover { transform:translateY(-2px);box-shadow:0 8px 28px rgba(34,211,165,.35); }
+    .lp-signout { width:100%;padding:11px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:11px;cursor:pointer;font-family:var(--fb);font-size:.83rem;transition:all .2s; }
+    .lp-signout:hover { border-color:#ef4444;color:#ef4444; }
+    @media (max-width:820px) { #loginPage{grid-template-columns:1fr} .lp-left{display:none} .lp-right{min-height:100vh} }
+
+    
+    #appPage { display:none;position:relative;z-index:1; }
+    .app-header { display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(6,11,24,.75);position:sticky;top:0;z-index:100; }
+    .app-logo { display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:800;font-size:1.25rem; }
+    .app-logo-icon { width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 0 18px var(--glow); }
+    .app-logo span { color:var(--accent); }
+    .app-user { display:flex;align-items:center;gap:10px; }
+    .app-user-avatar { width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);object-fit:cover; }
+    .app-user-name { font-size:.82rem;color:var(--text);font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .app-signout-btn { font-size:.72rem;padding:4px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s; }
+    .app-signout-btn:hover { border-color:#ef4444;color:#ef4444; }
+    .app-hero { text-align:center;padding:64px 24px 44px;max-width:700px;margin:0 auto; }
+    .app-eyebrow { display:inline-flex;align-items:center;gap:8px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:18px;padding:6px 16px;border-radius:20px;background:rgba(34,211,165,.07);border:1px solid rgba(34,211,165,.2); }
+    .app-eyebrow::before { content:'●';font-size:.5rem;animation:blink 1.4s step-end infinite; }
+    .app-hero h1 { font-family:var(--fh);font-weight:800;font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin-bottom:14px; }
+    .app-hero h1 em { color:var(--accent);font-style:normal; }
+    .app-hero p { color:var(--muted);font-size:1rem;max-width:460px;margin:0 auto 32px;line-height:1.75; }
+    .search-wrap { position:relative;max-width:620px;margin:0 auto; }
+    .search-box { display:flex;background:var(--card);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color .3s,box-shadow .3s; }
+    .search-box:focus-within { border-color:var(--accent);box-shadow:0 0 0 4px rgba(34,211,165,.12),0 0 40px rgba(34,211,165,.1); }
+    .search-icon { padding:0 14px;display:flex;align-items:center;color:var(--muted);font-size:1.1rem; }
+    #searchInput { flex:1;padding:15px 8px;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--fb);font-size:.96rem; }
+    #searchInput::placeholder { color:var(--muted); }
+    #searchBtn { margin:6px;padding:10px 22px;background:linear-gradient(135deg,var(--accent),#16b98a);color:#060b18;font-weight:700;font-size:.88rem;border:none;border-radius:10px;cursor:pointer;font-family:var(--fh);letter-spacing:.04em;transition:transform .2s,box-shadow .2s,opacity .2s;white-space:nowrap; }
+    #searchBtn:hover { transform:translateY(-1px);box-shadow:0 8px 24px var(--glow); }
+    #searchBtn:disabled { opacity:.5;cursor:not-allowed; }
+    .quick-tags { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px; }
+    .tag { padding:5px 14px;border-radius:20px;font-size:.78rem;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--muted);transition:all .2s; }
+    .tag:hover { background:rgba(34,211,165,.1);border-color:var(--accent);color:var(--accent); }
+    #loading { display:none;text-align:center;padding:32px;margin-top:28px; }
+    .loader-ring { width:50px;height:50px;margin:0 auto 14px;border-radius:50%;border:3px solid rgba(34,211,165,.15);border-top-color:var(--accent);animation:spin .8s linear infinite; }
+    #loading p { color:var(--muted);font-size:.88rem; }
+    #results { display:none;max-width:1400px;margin:28px auto 60px;padding:0 24px; }
+    #results.show { display:block; }
+    .results-grid { display:grid;grid-template-columns:340px 1fr;gap:22px;align-items:start;transition:grid-template-columns .3s ease; }
+    .results-grid.with-chat { grid-template-columns:300px 1fr 340px; }
+    @media (max-width:900px) { .results-grid,.results-grid.with-chat{grid-template-columns:1fr} }
+    .card { background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;animation:fadeUp .5s ease forwards; }
+    .card-header { display:flex;align-items:center;gap:10px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border); }
+    .card-icon { width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.95rem; }
+    .card-icon.green { background:rgba(34,211,165,.15); }
+    .card-icon.blue { background:rgba(59,130,246,.15); }
+    .card-title { font-family:var(--fh);font-weight:700;font-size:.96rem; }
+    .card-count { margin-left:auto;font-size:.73rem;padding:3px 10px;border-radius:12px;background:rgba(34,211,165,.1);color:var(--accent); }
+    .link-item { padding:12px 13px;border-radius:10px;margin-bottom:8px;background:rgba(255,255,255,.025);border:1px solid transparent;transition:all .2s;display:block; }
+    .link-item:hover { background:rgba(34,211,165,.07);border-color:rgba(34,211,165,.2);transform:translateX(4px); }
+    .link-item.trusted { border-left:3px solid var(--accent); }
+    .link-item.untrusted { border-left:3px solid #f97316;opacity:.75; }
+    .link-title { font-weight:500;font-size:.88rem;color:var(--text);display:flex;align-items:center;gap:6px;margin-bottom:4px; }
+    .link-snippet { font-size:.76rem;color:var(--muted);line-height:1.5; }
+    .trust-badge { font-size:.63rem;padding:2px 6px;border-radius:4px;font-weight:600;letter-spacing:.05em; }
+    .trust-badge.ok { background:rgba(34,211,165,.15);color:var(--accent); }
+    .trust-badge.no { background:rgba(249,115,22,.15);color:#f97316; }
+    .link-detail { display:none;margin-top:10px;padding:11px;border-radius:8px;background:rgba(0,0,0,.25);font-size:.78rem;color:var(--muted);line-height:1.6;max-height:180px;overflow-y:auto;white-space:pre-wrap; }
+    .link-detail.open { display:block;animation:fadeUp .3s ease; }
+    .scrape-btn { font-size:.73rem;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;margin-top:6px;transition:all .2s; }
+    .scrape-btn:hover { border-color:var(--accent);color:var(--accent); }
+    .ai-card { animation-delay:.15s; }
+    #ai-content { color:var(--text);line-height:1.8;font-size:.91rem; }
+    .ai-section { margin-bottom:16px; }
+    .ai-label { font-family:var(--fh);font-weight:700;color:var(--accent);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:6px; }
+    .ai-label::before { content:'';width:3px;height:13px;border-radius:2px;background:var(--accent);display:inline-block; }
+    .ai-value { color:var(--text);font-size:.88rem;line-height:1.7; }
+    .status-bar { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border); }
+    .status-pill { font-size:.7rem;padding:3px 10px;border-radius:10px;display:flex;align-items:center;gap:4px; }
+    .status-pill.on { background:rgba(34,211,165,.1);color:var(--accent); }
+    .status-pill.off { background:rgba(255,255,255,.05);color:var(--muted); }
+    .dot { width:6px;height:6px;border-radius:50%;background:currentColor; }
+    #errorMsg { display:none;max-width:600px;margin:18px auto;padding:13px 18px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171;text-align:center;font-size:.88rem; }
+    #openChatBtn { display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:9px;font-size:.8rem;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);color:#a78bfa;cursor:pointer;transition:all .2s;font-family:var(--fb);margin-top:14px; }
+    #openChatBtn:hover { background:rgba(139,92,246,.22);transform:translateY(-1px); }
+
+  
+    #chatPanel { display:none;flex-direction:column;height:560px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;animation:fadeUp .4s ease forwards;position:sticky;top:80px; }
+    #chatPanel.visible { display:flex; }
+    .chat-header { display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);background:rgba(139,92,246,.08);flex-shrink:0; }
+    .chat-header-left { display:flex;align-items:center;gap:10px; }
+    .chat-header-icon { width:30px;height:30px;border-radius:8px;background:rgba(139,92,246,.2);display:flex;align-items:center;justify-content:center;font-size:.9rem; }
+    .chat-header-title { font-family:var(--fh);font-weight:700;font-size:.88rem; }
+    .chat-header-sub { font-size:.72rem;color:var(--muted); }
+    .chat-close-btn { background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px;border-radius:6px;transition:color .2s; }
+    .chat-close-btn:hover { color:#ef4444; }
+    .chat-online-dot { width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:4px;animation:blink 1.4s step-end infinite; }
+    #chatMessages { flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px; }
+    .chat-msg { max-width:88%;padding:10px 13px;border-radius:12px;font-size:.82rem;line-height:1.6;animation:chatIn .25s ease forwards; }
+    .chat-msg.user { align-self:flex-end;background:linear-gradient(135deg,var(--accent),#16b98a);color:#060b18;border-bottom-right-radius:4px;font-weight:500; }
+    .chat-msg.bot { align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;white-space:pre-wrap; }
+    .chat-msg.bot.typing { color:var(--muted);font-style:italic; }
+    .chat-welcome { text-align:center;padding:24px 16px;color:var(--muted);font-size:.8rem;line-height:1.7; }
+    .chat-welcome .chat-welcome-icon { font-size:2rem;margin-bottom:8px; }
+    .chat-welcome strong { color:var(--text);font-family:var(--fh);display:block;margin-bottom:6px;font-size:.9rem; }
+    .chat-suggestions { display:flex;flex-direction:column;gap:6px;margin-top:12px; }
+    .chat-suggest-btn { padding:7px 12px;border-radius:8px;font-size:.76rem;background:rgba(34,211,165,.07);border:1px solid rgba(34,211,165,.2);color:var(--accent);cursor:pointer;text-align:left;transition:all .2s;font-family:var(--fb); }
+    .chat-suggest-btn:hover { background:rgba(34,211,165,.15); }
+    .chat-input-area { padding:12px;border-top:1px solid var(--border);flex-shrink:0;background:rgba(0,0,0,.15); }
+    .chat-input-row { display:flex;gap:8px;align-items:flex-end; }
+    #chatInput { flex:1;padding:10px 13px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.08);border-radius:10px;outline:none;color:var(--text);font-family:var(--fb);font-size:.84rem;resize:none;max-height:80px;transition:border-color .2s; }
+    #chatInput::placeholder { color:var(--muted); }
+    #chatInput:focus { border-color:rgba(139,92,246,.5); }
+    #chatSendBtn { padding:10px 14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:.85rem;transition:all .2s;flex-shrink:0; }
+    #chatSendBtn:hover { transform:translateY(-1px);box-shadow:0 4px 16px rgba(139,92,246,.4); }
+    #chatSendBtn:disabled { opacity:.5;cursor:not-allowed; }
+    .chat-hint { font-size:.68rem;color:var(--muted);margin-top:6px;text-align:center; }
+    @media (max-width:600px) { .app-header{padding:12px 16px} .app-hero{padding:44px 16px 28px} .app-hero h1{font-size:1.9rem} .app-user-name{display:none} }
+    ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+
+<div id="loginPage">
+  <div class="lp-left">
+    <div class="lp-logo"><div class="lp-logo-icon">🎓</div><div class="lp-logo-text">Scholar<span>Path</span></div></div>
+    <h1>Your <em>Scholarship</em><br>Journey Starts Here</h1>
+    <p>Sign in to access personalised scholarship recommendations and get AI-powered insights from trusted .gov.in and .ac.in sources.</p>
+    <div class="lp-features">
+      <div class="lp-feature"><div class="lp-feat-icon">🔍</div><div class="lp-feat-text"><strong>AI-Powered Search</strong><span>Searches trusted government portals instantly</span></div></div>
+      <div class="lp-feature"><div class="lp-feat-icon">🛡️</div><div class="lp-feat-text"><strong>Verified Sources Only</strong><span>Only .gov.in, .ac.in, .edu — no fake sites</span></div></div>
+      <div class="lp-feature"><div class="lp-feat-icon">💬</div><div class="lp-feat-text"><strong>Ask AI Anything</strong><span>Chat with AI about any scholarship details</span></div></div>
+    </div>
+  </div>
+  <div class="lp-right">
+    <div class="lp-card">
+      <div class="lp-eyebrow" id="lpEyebrow">Secure Login</div>
+      <div class="lp-tabs" id="lpTabs">
+        <button class="lp-tab active" id="tabLogin" onclick="lpSwitchTab('login')">Sign In</button>
+        <button class="lp-tab" id="tabRegister" onclick="lpSwitchTab('register')">Register</button>
+      </div>
+      <div class="lp-msg error" id="lpError"></div>
+      <div class="lp-msg success" id="lpSuccess"></div>
+      <div id="lpLoginForm">
+        <div class="lp-sub">Welcome back! Sign in to continue.</div>
+        <button class="lp-google-btn" onclick="lpGoogleSignIn()">
+          <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <div class="lp-divider"><span>or sign in with email</span></div>
+        <div class="lp-field"><label>Email Address</label><input type="email" id="lpLoginEmail" placeholder="you@example.com"></div>
+        <div class="lp-field"><label>Password</label><div class="lp-field-wrap"><input type="password" id="lpLoginPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter') lpEmailLogin()"><button class="lp-toggle-pw" onclick="lpTogglePw('lpLoginPwd',this)">Show</button></div></div>
+        <div class="lp-forgot"><a href="#">Forgot password?</a></div>
+        <button class="lp-submit" onclick="lpEmailLogin()">Sign In →</button>
+        <div class="lp-switch">No account? <a href="#" onclick="lpSwitchTab('register')">Register free</a></div>
+      </div>
+      <div id="lpRegisterForm" style="display:none">
+        <div class="lp-sub">Create your free ScholarPath account.</div>
+        <button class="lp-google-btn" onclick="lpGoogleSignIn()">
+          <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Sign up with Google
+        </button>
+        <div class="lp-divider"><span>or register with email</span></div>
+        <div class="lp-field"><label>Full Name</label><input type="text" id="lpRegName" placeholder="Your full name"></div>
+        <div class="lp-field"><label>Email Address</label><input type="email" id="lpRegEmail" placeholder="you@example.com"></div>
+        <div class="lp-field"><label>Password</label><div class="lp-field-wrap"><input type="password" id="lpRegPwd" placeholder="Min 8 characters" onkeydown="if(event.key==='Enter') lpEmailRegister()"><button class="lp-toggle-pw" onclick="lpTogglePw('lpRegPwd',this)">Show</button></div></div>
+        <button class="lp-submit" onclick="lpEmailRegister()">Create Account →</button>
+        <div class="lp-switch">Have an account? <a href="#" onclick="lpSwitchTab('login')">Sign in</a></div>
+      </div>
+      <div id="lpUserPanel">
+        <div class="lp-avatar-wrap"><img id="lpAvatar" src="" alt="Profile"><div class="lp-avatar-tick">✓</div></div>
+        <h3 id="lpUserName">Welcome!</h3>
+        <p id="lpUserEmail"></p>
+        <button class="lp-continue" onclick="showApp()">Go to Scholarship Finder →</button>
+        <button class="lp-signout" onclick="lpSignOut()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="appPage">
+  <header class="app-header">
+    <div class="app-logo"><div class="app-logo-icon">🎓</div>Scholar<span>Path</span></div>
+    <div class="app-user">
+      <img class="app-user-avatar" id="appAvatar" src="" alt="">
+      <span class="app-user-name" id="appUserName"></span>
+      <button class="app-signout-btn" onclick="lpSignOut()">Sign Out</button>
+    </div>
+  </header>
+  <section class="app-hero">
+    <div class="app-eyebrow">Live Search Active</div>
+    <h1>Find Your<br><em>Scholarship</em> — Fast</h1>
+    <p>We search trusted .gov.in, .ac.in and .edu sources, scrape the latest data, and let AI surface exactly what you need.</p>
+    <div class="search-wrap">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="text" placeholder="e.g. SC/ST post-matric scholarship 2026…" onkeydown="if(event.key==='Enter') handleSearch()">
+        <button id="searchBtn" onclick="handleSearch()">Search →</button>
+      </div>
+      <div class="quick-tags">
+        <span class="tag" onclick="quickSearch('NSP scholarship 2026')">NSP 2026</span>
+        <span class="tag" onclick="quickSearch('UGC fellowship PhD')">UGC PhD</span>
+        <span class="tag" onclick="quickSearch('SC ST OBC scholarship')">SC/ST/OBC</span>
+        <span class="tag" onclick="quickSearch('AICTE scholarship engineering')">AICTE</span>
+        <span class="tag" onclick="quickSearch('minority scholarship india')">Minority</span>
+        <span class="tag" onclick="quickSearch('merit cum means scholarship')">Merit-cum-Means</span>
+      </div>
+    </div>
+  </section>
+  <div id="loading"><div class="loader-ring"></div><p id="loadingMsg">Searching trusted sources…</p></div>
+  <p id="errorMsg"></p>
+  <div id="results">
+    <div class="results-grid" id="resultsGrid">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon green">🔗</div>
+            <div class="card-title">Trusted Sources</div>
+            <div class="card-count" id="linkCount">0 found</div>
+          </div>
+          <div id="linksContainer"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card ai-card">
+          <div class="card-header">
+            <div class="card-icon blue">🤖</div>
+            <div class="card-title">AI Scholarship Insight</div>
+          </div>
+          <div id="ai-content"></div>
+          <div class="status-bar" id="statusBar"></div>
+          <button id="openChatBtn" onclick="openChat()" style="display:none">💬 Ask follow-up questions about this scholarship</button>
+        </div>
+      </div>
+      <div id="chatColumn" style="display:none">
+        <div id="chatPanel" class="visible">
+          <div class="chat-header">
+            <div class="chat-header-left">
+              <div class="chat-header-icon">💬</div>
+              <div>
+                <div class="chat-header-title"><span class="chat-online-dot"></span>ScholarPath AI</div>
+                <div class="chat-header-sub">Ask anything about this scholarship</div>
+              </div>
+            </div>
+            <button class="chat-close-btn" onclick="closeChat()">✕</button>
+          </div>
+          <div id="chatMessages">
+            <div class="chat-welcome" id="chatWelcome">
+              <div class="chat-welcome-icon">🎓</div>
+              <strong>Hi! I'm ScholarPath AI</strong>
+              I've read the scholarship websites for you.<br>Ask me anything!
+              <div class="chat-suggestions">
+                <button class="chat-suggest-btn" onclick="sendSuggestion('What documents are required to apply?')">📎 What documents are required?</button>
+                <button class="chat-suggest-btn" onclick="sendSuggestion('What is the last date to apply?')">📅 What is the last date to apply?</button>
+                <button class="chat-suggest-btn" onclick="sendSuggestion('What is the scholarship amount?')">💰 What is the scholarship amount?</button>
+                <button class="chat-suggest-btn" onclick="sendSuggestion('Who is eligible to apply?')">✅ Who is eligible to apply?</button>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <div class="chat-input-row">
+              <textarea id="chatInput" placeholder="Ask about eligibility, documents, deadline…" rows="1"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+              <button id="chatSendBtn" onclick="sendChat()">➤</button>
+            </div>
+            <div class="chat-hint">Enter to send · Shift+Enter for new line</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const GOOGLE_CLIENT_ID = "370697196085-k7fb1ss3u3r87v6t7eal5a6pfjvjidk1.apps.googleusercontent.com";
+const API_BASE = "http://127.0.0.1:8000";
+let chatContext = "";
+let chatOpen    = false;
+window.addEventListener("load", () => {
+  if (typeof google !== "undefined") {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential, auto_select: false, cancel_on_tap_outside: true });
+  }
+  const saved = localStorage.getItem("scholarpath_user");
+  if (saved) showApp(JSON.parse(saved));
+});
+function showApp(user) {
+  if (!user) user = JSON.parse(localStorage.getItem("scholarpath_user") || "{}");
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("appPage").style.display   = "block";
+  const avatar = user.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name||"U")}&background=22d3a5&color=060b18&bold=true`;
+  document.getElementById("appAvatar").src           = avatar;
+  document.getElementById("appUserName").textContent = user.name || user.email || "";
+}
+function lpGoogleSignIn() {
+  if (typeof google === "undefined") { lpShowError("Google SDK not loaded."); return; }
+  google.accounts.id.prompt();
+}
+function handleGoogleCredential(response) {
+  const payload = JSON.parse(atob(response.credential.split(".")[1]));
+  const user = { name: payload.name, email: payload.email, picture: payload.picture, token: response.credential, method: "google" };
+  localStorage.setItem("scholarpath_user", JSON.stringify(user));
+  fetch(`${API_BASE}/auth/google`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token:response.credential}) }).catch(()=>{});
+  lpShowLoggedIn(user);
+}
+
+async function lpEmailLogin() {
+  const email = document.getElementById("lpLoginEmail").value.trim();
+  const pwd   = document.getElementById("lpLoginPwd").value;
+  if (!email || !pwd) { lpShowError("Enter your email and password."); return; }
+  lpClearMsg();
+  const btn = document.querySelector("#lpLoginForm .lp-submit");
+  btn.disabled = true; btn.textContent = "Signing in…";
+  try {
+    const res  = await fetch(`${API_BASE}/auth/login`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email, password:pwd}) });
+    const data = await res.json();
+    if (res.ok) {
+      const user = { name:data.name||email.split("@")[0], email, picture:`https://ui-avatars.com/api/?name=${encodeURIComponent(email)}&background=22d3a5&color=060b18&bold=true`, token:data.token, method:"email" };
+      localStorage.setItem("scholarpath_user", JSON.stringify(user));
+      lpShowLoggedIn(user);
+    } else { lpShowError(data.detail || "Invalid email or password."); }
+  } catch { lpShowError("Cannot connect to backend."); }
+  finally { btn.disabled = false; btn.textContent = "Sign In →"; }
+}
+
+async function lpEmailRegister() {
+  const name  = document.getElementById("lpRegName").value.trim();
+  const email = document.getElementById("lpRegEmail").value.trim();
+  const pwd   = document.getElementById("lpRegPwd").value;
+  if (!name || !email || !pwd) { lpShowError("Fill in all fields."); return; }
+  if (pwd.length < 8) { lpShowError("Password must be 8+ characters."); return; }
+  lpClearMsg();
+  const btn = document.querySelector("#lpRegisterForm .lp-submit");
+  btn.disabled = true; btn.textContent = "Creating…";
+  try {
+    const res  = await fetch(`${API_BASE}/auth/register`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, email, password:pwd}) });
+    const data = await res.json();
+    if (res.ok) { lpShowSuccess("Account created! You can now sign in."); setTimeout(() => lpSwitchTab("login"), 1500); }
+    else { lpShowError(data.detail || "Registration failed."); }
+  } catch { lpShowError("Cannot connect to backend."); }
+  finally { btn.disabled = false; btn.textContent = "Create Account →"; }
+}
+
+function lpShowLoggedIn(user) {
+  document.getElementById("lpLoginForm").style.display    = "none";
+  document.getElementById("lpRegisterForm").style.display = "none";
+  document.getElementById("lpTabs").style.display         = "none";
+  document.getElementById("lpEyebrow").textContent        = "Logged In ✓";
+  const avatar = user.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name||"U")}&background=22d3a5&color=060b18&bold=true`;
+  document.getElementById("lpAvatar").src           = avatar;
+  document.getElementById("lpUserName").textContent  = `Hi, ${user.name}! 👋`;
+  document.getElementById("lpUserEmail").textContent = user.email;
+  document.getElementById("lpUserPanel").style.display = "block";
+  lpClearMsg();
+  lpShowSuccess(`Signed in with ${user.method === "google" ? "Google" : "email"}!`);
+}
+function lpSwitchTab(tab) {
+  document.getElementById("lpLoginForm").style.display    = tab==="login"    ? "block" : "none";
+  document.getElementById("lpRegisterForm").style.display = tab==="register" ? "block" : "none";
+  document.getElementById("tabLogin").classList.toggle("active",    tab==="login");
+  document.getElementById("tabRegister").classList.toggle("active", tab==="register");
+  lpClearMsg();
+}
+function lpTogglePw(id, btn) {
+  const input = document.getElementById(id);
+  const show  = input.type === "password";
+  input.type  = show ? "text" : "password";
+  btn.textContent = show ? "Hide" : "Show";
+}
+function lpShowError(msg)   { const el=document.getElementById("lpError");   el.textContent=msg; el.style.display="block"; document.getElementById("lpSuccess").style.display="none"; }
+function lpShowSuccess(msg) { const el=document.getElementById("lpSuccess"); el.textContent=msg; el.style.display="block"; document.getElementById("lpError").style.display="none"; }
+function lpClearMsg() { document.getElementById("lpError").style.display="none"; document.getElementById("lpSuccess").style.display="none"; }
+function lpSignOut() { localStorage.removeItem("scholarpath_user"); if(typeof google!=="undefined") google.accounts.id.disableAutoSelect(); location.reload(); }
+
+let isLoading = false;
+const LOADING_MSGS = ["Searching the web…","Filtering trusted domains…","Scraping .gov.in & .ac.in pages…","Chunking and indexing text…","Running AI analysis…"];
+let msgIdx=0, msgTimer;
+
+function quickSearch(q) { document.getElementById("searchInput").value=q; handleSearch(); }
+
+function handleSearch() {
+  if (isLoading) return;
+  const query = document.getElementById("searchInput").value.trim();
+  if (!query) { showError("Please enter a search term."); return; }
+  clearError();
+  setLoading(true);
+  closeChat();
+
+  fetch(`${API_BASE}/search`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({query}),
+  })
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .then(data => {
+    renderLinks(data.links || []);
+    renderAI(data.summary || "No AI summary returned.");
+    renderStatus(data);
+    chatContext = data.summary || "";
+    document.getElementById("openChatBtn").style.display = "inline-flex";
+    document.getElementById("results").classList.add("show");
+    document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+  })
+  .catch(err => showError(`Backend error: ${err.message}. Is the Python server running on port 8000?`))
+  .finally(() => setLoading(false));
+}
+
+function renderLinks(links) {
+  const container = document.getElementById("linksContainer");
+  container.innerHTML = "";
+  const sorted = [...links.filter(l=>l.trusted), ...links.filter(l=>!l.trusted)];
+  document.getElementById("linkCount").textContent = `${links.filter(l=>l.trusted).length} trusted`;
+  sorted.forEach((link, i) => {
+    const div = document.createElement("div");
+    div.className = `link-item ${link.trusted?"trusted":"untrusted"}`;
+    div.style.animationDelay = `${i*0.06}s`;
+    div.innerHTML = `
+      <div class="link-title"><span>${link.title}</span><span class="trust-badge ${link.trusted?'ok':'no'}">${link.trusted?'✓ TRUSTED':'⚠ UNVERIFIED'}</span></div>
+      <div class="link-snippet">${link.snippet||""}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <a href="${link.url}" target="_blank" rel="noopener" style="font-size:.73rem;color:var(--accent);text-decoration:none;">↗ Open site</a>
+        <button class="scrape-btn" onclick="analyseLink('${link.url}',${i},this)">🔍 Analyse page</button>
+      </div>
+      <div class="link-detail" id="detail-${i}"></div>`;
+    container.appendChild(div);
+  });
+}
+
+async function analyseLink(url, idx, btn) {
+  btn.disabled = true; btn.textContent = "Analysing…";
+  const detail = document.getElementById(`detail-${idx}`);
+  const query  = document.getElementById("searchInput").value || "scholarship details";
+  try {
+    const res  = await fetch(`${API_BASE}/analyse`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({url, query})
+    });
+    const data = await res.json();
+    detail.textContent = data.summary || "No insight extracted.";
+    detail.classList.add("open");
+    btn.textContent = "✓ Done";
+  } catch(e) {
+    detail.textContent = `Analysis failed: ${e.message}`;
+    detail.classList.add("open");
+    btn.textContent = "Retry"; btn.disabled = false;
+  }
+}
+
+function renderAI(text) {
+  const el = document.getElementById("ai-content");
+  if (!text || !text.trim()) { el.innerHTML = `<p style="color:var(--muted);font-size:.88rem">No AI summary available.</p>`; return; }
+  // Show as formatted text — strip markdown bold and render cleanly
+  const clean = text.replace(/\*\*/g, "").replace(/^#{1,3}\s/gm, "");
+  el.innerHTML = `<pre style="white-space:pre-wrap;font-size:.88rem;color:var(--text);line-height:1.8;font-family:var(--fb)">${clean}</pre>`;
+}
+
+function renderStatus(data) {
+  const bar = document.getElementById("statusBar");
+  bar.innerHTML = [
+    {label:"MongoDB",  on: data.mongo},
+    {label:"VectorDB", on: data.vectors},
+  ].map(p=>`<div class="status-pill ${p.on?'on':'off'}"><span class="dot"></span>${p.label}</div>`).join("");
+}
+
+function setLoading(on) {
+  isLoading = on;
+  document.getElementById("loading").style.display = on ? "block" : "none";
+  document.getElementById("searchBtn").disabled = on;
+  if (on) { msgIdx=0; updateLoadingMsg(); msgTimer=setInterval(updateLoadingMsg,1800); }
+  else clearInterval(msgTimer);
+}
+function updateLoadingMsg() { document.getElementById("loadingMsg").textContent = LOADING_MSGS[msgIdx++ % LOADING_MSGS.length]; }
+function showError(msg) { const el=document.getElementById("errorMsg"); el.textContent=msg; el.style.display="block"; }
+function clearError() { document.getElementById("errorMsg").style.display="none"; }
+
+function openChat() {
+  chatOpen = true;
+  document.getElementById("chatColumn").style.display = "block";
+  document.getElementById("resultsGrid").classList.add("with-chat");
+  document.getElementById("openChatBtn").style.display = "none";
+  document.getElementById("chatWelcome").style.display = "block";
+  document.getElementById("chatInput").focus();
+}
+function closeChat() {
+  chatOpen = false;
+  document.getElementById("chatColumn").style.display = "none";
+  document.getElementById("resultsGrid").classList.remove("with-chat");
+  document.getElementById("openChatBtn").style.display = chatContext ? "inline-flex" : "none";
+}
+function sendSuggestion(q) { document.getElementById("chatInput").value=q; sendChat(); }
+
+async function sendChat() {
+  const input    = document.getElementById("chatInput");
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = ""; input.style.height = "auto";
+  document.getElementById("chatWelcome").style.display = "none";
+  appendChatMsg("user", question);
+
+  const typingId = "typing-"+Date.now();
+  appendChatMsg("bot", "Thinking…", typingId, true);
+  document.getElementById("chatSendBtn").disabled = true;
+
+  try {
+    const res  = await fetch(`${API_BASE}/chat`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ message: question, context: chatContext })
+    });
+    const data = await res.json();
+    document.getElementById(typingId)?.remove();
+    if (res.ok) {
+      appendChatMsg("bot", data.reply || "Sorry, no response.");
+    } else {
+      appendChatMsg("bot", `Error: ${data.detail || "Something went wrong."}`);
+    }
+  } catch(e) {
+    document.getElementById(typingId)?.remove();
+    appendChatMsg("bot", "Connection error — is the backend running?");
+  } finally {
+    document.getElementById("chatSendBtn").disabled = false;
+    document.getElementById("chatInput").focus();
+  }
+}
+
+function appendChatMsg(role, text, id, isTyping) {
+  const messages = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = `chat-msg ${role}${isTyping?" typing":""}`;
+  if (id) div.id = id;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const ta = document.getElementById("chatInput");
+  if (ta) ta.addEventListener("input", () => { ta.style.height="auto"; ta.style.height=Math.min(ta.scrollHeight,80)+"px"; });
+});
+</script>
+</body>
+</html>
